@@ -33,6 +33,7 @@ typedef struct GameCfg {
 	bool holdControlToZoom;
 	float panSensitivity;
 	bool hardwareCursor;
+	bool vsync;
 	struct DisplayMode displayMode;
 } GameCfg;
 

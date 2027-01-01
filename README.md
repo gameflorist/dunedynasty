@@ -231,6 +231,8 @@ Note that _Fullscreen_ mode does not work on Linux and macOS currently.
 
 You might want to increase or decrease the scaling factors of the menubar, sidebar and viewport. You can do this in-game in the __Game Control__ menu.
 
+Vertical sync is on by default (`vsync=1` in the `[graphics]` section of the config-file). Set `vsync=0` to turn it off. The game paces its own frames, so it keeps running at normal speed without vsync. This helps when the game slows down and its music stutters while its window is hidden or unfocused, as happens on Linux under XWayland on some Wayland compositors, which throttle vsync for windows they don't show.
+
 ### Aspect ratio correction
 
 In contrast to modern displays, old CRT-monitors had rectangular non-square pixels. All non-in-game graphics (menus, cutscenes, mentat screens, etc.) were designed with rectangular pixels in mind. The game/map/command-screen itself however seems to have been designed for square pixels (presumably due to targetting multiple platforms), meaning it always had a rather stretched look in the original DOS version - with a tile or the construction yard not being a perfect square.

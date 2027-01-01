@@ -34,6 +34,7 @@ menubar_scale=1.00
 sidebar_scale=1.00
 viewport_scale=1.00
 hardware_cursor=1
+vsync=1
 
 [controls]
 auto_scroll=1
