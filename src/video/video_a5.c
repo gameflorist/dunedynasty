@@ -28,6 +28,10 @@
 #include <allegro5/allegro_image.h>
 #include <allegro5/allegro_primitives.h>
 
+#ifdef ALLEGRO_WITH_XWINDOWS
+#include <allegro5/allegro_opengl.h>
+#endif
+
 #ifdef ALLEGRO_CFG_D3D
 #include <allegro5/allegro_direct3d.h>
 #endif
@@ -332,6 +336,38 @@ VideoA5_InitWindowIcons(void)
 	al_destroy_bitmap(icon[0]);
 }
 
+/* Allegro turns vsync off on X11 with glXSwapIntervalSGI(0), but the
+ * GLX_SGI_swap_control spec makes 0 an invalid interval and Mesa rejects
+ * it, so vsync stays on.  Set the interval with GLX_MESA_swap_control or
+ * GLX_EXT_swap_control instead.
+ */
+static void
+VideoA5_DisableVsyncGLX(void)
+{
+#ifdef ALLEGRO_WITH_XWINDOWS
+	if (!(al_get_display_flags(display) & ALLEGRO_OPENGL))
+		return;
+
+	/* Assign through void ** because ISO C has no cast from void * to a
+	 * function pointer. */
+	int (*swap_interval_mesa)(unsigned int);
+	*(void **)&swap_interval_mesa = al_get_opengl_proc_address("glXSwapIntervalMESA");
+	if (swap_interval_mesa != NULL) {
+		swap_interval_mesa(0);
+		return;
+	}
+
+	void *(*get_current_display)(void);
+	unsigned long (*get_current_drawable)(void);
+	void (*swap_interval_ext)(void *, unsigned long, int);
+	*(void **)&get_current_display = al_get_opengl_proc_address("glXGetCurrentDisplay");
+	*(void **)&get_current_drawable = al_get_opengl_proc_address("glXGetCurrentDrawable");
+	*(void **)&swap_interval_ext = al_get_opengl_proc_address("glXSwapIntervalEXT");
+	if (get_current_display != NULL && get_current_drawable != NULL && swap_interval_ext != NULL)
+		swap_interval_ext(get_current_display(), get_current_drawable(), 0);
+#endif
+}
+
 static void
 VideoA5_AppendFlag(char *dst, int max, int *pos, const char *str)
 {
@@ -383,7 +419,7 @@ VideoA5_Init(void)
 	}
 
 	al_set_new_display_flags(display_flags);
-	al_set_new_display_option(ALLEGRO_VSYNC, 1, ALLEGRO_SUGGEST);
+	al_set_new_display_option(ALLEGRO_VSYNC, g_gameConfig.vsync ? 1 : 2, ALLEGRO_SUGGEST);
 	al_set_new_display_option(ALLEGRO_STENCIL_SIZE, 8, ALLEGRO_SUGGEST);
 	display = al_create_display(TRUE_DISPLAY_WIDTH, TRUE_DISPLAY_HEIGHT);
 	if (display == NULL) {
@@ -395,6 +431,9 @@ VideoA5_Init(void)
 	}
 
 	al_set_window_title(display, DUNE_DYNASTY_STR);
+
+	if (!g_gameConfig.vsync)
+		VideoA5_DisableVsyncGLX();
 
 	/* al_set_new_bitmap_flags(ALLEGRO_MAG_LINEAR); */
 	TRUE_DISPLAY_WIDTH = al_get_display_width(display);
